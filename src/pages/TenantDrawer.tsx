@@ -18,6 +18,7 @@ import {
   Skeleton,
   Space,
   Switch,
+  Statistic,
   Tabs,
   Tag,
   Tree,
@@ -31,6 +32,7 @@ import { openAddSubscription } from "../components/AddSubscriptionModal";
 import { tableLabel } from "../lib/dataTables";
 import { actionLabel, auditDetails } from "../lib/auditText";
 import { TenantRecordingsCard } from "./TenantRecordingsCard";
+import { StructureAuditTab } from "./StructureAuditTab";
 import {
   useAudit,
   useCancelPayment,
@@ -58,6 +60,7 @@ import {
   useTenantDataVolume,
   useSetTenantCallLines,
   useTenantCallLines,
+  useTenantInventory,
 } from "../hooks";
 import type { PaymentRow, TenantStatus } from "../types";
 import {
@@ -188,6 +191,7 @@ export const TenantDrawer = ({ tenantId, onClose }: Props) => {
   const { data, isLoading, isError, refetch } = useTenant(tenantId);
   const { data: billingJournal } = useBillingJournal(tenantId);
   const { data: dataVolume } = useTenantDataVolume(tenantId, !!tenantId);
+  const { data: inventory } = useTenantInventory(tenantId, !!tenantId);
   // п.6: активная вкладка синхронизируется с URL (?tab=…).
   const [activeTab, setActiveTab] = useState<string>(() => {
     const t0 = new URLSearchParams(window.location.search).get("tab") ?? "";
@@ -1165,6 +1169,72 @@ export const TenantDrawer = ({ tenantId, onClose }: Props) => {
             </Card>
           </div>
 
+          {/* Склад: остаток товаров и деньги в товаре (себестоимость FIFO). */}
+          <Divider titlePlacement="start">Склад и деньги в товаре</Divider>
+          {inventory ? (
+            inventory.productsInStock > 0 ? (
+              <div>
+                <Space size="large" wrap>
+                  <Statistic
+                    title="Позиций на складе"
+                    value={inventory.productsInStock}
+                  />
+                  <Statistic
+                    title="Единиц товара"
+                    value={inventory.totalQty.toLocaleString("ru-RU")}
+                  />
+                  <Statistic
+                    title="Деньги в товаре (себестоимость)"
+                    value={fmtMoney(inventory.totalValue)}
+                  />
+                  <Statistic
+                    title="Розничная стоимость (потенциал)"
+                    value={fmtMoney(inventory.totalRetail)}
+                  />
+                </Space>
+                {inventory.top.length ? (
+                  <div style={{ marginTop: 10 }}>
+                    <Text type="secondary" style={{ fontSize: 12 }}>
+                      Крупнейшие по сумме:
+                    </Text>
+                    <div
+                      style={{
+                        marginTop: 6,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 4,
+                      }}
+                    >
+                      {inventory.top.map((p) => (
+                        <div
+                          key={p.name}
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            gap: 8,
+                            fontSize: 13,
+                          }}
+                        >
+                          <span>
+                            {p.name}{" "}
+                            <Text type="secondary" style={{ fontSize: 11 }}>
+                              · {p.qty.toLocaleString("ru-RU")} шт.
+                            </Text>
+                          </span>
+                          <b>{fmtMoney(p.value)}</b>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <Text type="secondary">Товаров на складе нет</Text>
+            )
+          ) : (
+            <Text type="secondary">Считаем…</Text>
+          )}
+
                   </>
                 ),
               },
@@ -1846,6 +1916,13 @@ export const TenantDrawer = ({ tenantId, onClose }: Props) => {
           />
                   </>
                 ),
+              },
+              {
+                // §6.1/§6.2 Изменения структуры воронок/этапов/правил компании —
+                // первое, куда смотрят при жалобе «у нас пропали сделки».
+                label: "Структура",
+                key: "structure",
+                children: <StructureAuditTab tenantId={tenantId} />,
               },
             ]}
           />
