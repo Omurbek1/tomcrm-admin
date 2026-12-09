@@ -406,6 +406,22 @@ export const useTenantDataVolume = (id: string | null, enabled: boolean) =>
       (await api.get(`/api/platform/tenants/${id}/data-volume`)).data,
   });
 
+export interface TenantInventory {
+  totalQty: number;
+  totalValue: number; // деньги в товаре (себестоимость FIFO)
+  totalRetail: number; // потенциальная выручка (по цене продажи)
+  productsInStock: number;
+  top: Array<{ name: string; qty: number; value: number }>;
+}
+
+export const useTenantInventory = (id: string | null, enabled: boolean) =>
+  useQuery<TenantInventory>({
+    queryKey: ["tenant-inventory", id],
+    enabled: enabled && !!id,
+    queryFn: async () =>
+      (await api.get(`/api/platform/tenants/${id}/inventory`)).data,
+  });
+
 export const useSoftDeleteTenant = () => {
   const invalidate = useInvalidateTenant();
   return useMutation({
@@ -822,6 +838,40 @@ export const useAudit = (
             ...(tenantId ? { tenantId } : {}),
             ...(opts?.actions?.length ? { actions: opts.actions.join(",") } : {}),
             limit: opts?.limit ?? 20,
+          },
+        })
+      ).data,
+  });
+
+// §6.2 Изменения структуры воронок/этапов/правил КОМПАНИИ (employee_audit_log).
+export interface StructureAuditEntry {
+  id: string;
+  actorName: string | null;
+  actorRole: string | null;
+  action: string;
+  entity: string;
+  entityName: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  createdAt: string;
+}
+export interface StructureAuditPage {
+  items: StructureAuditEntry[];
+  total: number;
+}
+export const useTenantStructureAudit = (
+  tenantId: string | null,
+  opts?: { limit?: number; type?: string },
+) =>
+  useQuery<StructureAuditPage>({
+    queryKey: ["structure-audit", tenantId ?? "", opts?.limit ?? 20, opts?.type ?? ""],
+    enabled: !!tenantId,
+    queryFn: async () =>
+      (
+        await api.get(`/api/platform/tenants/${tenantId}/structure-audit`, {
+          params: {
+            limit: opts?.limit ?? 20,
+            ...(opts?.type ? { type: opts.type } : {}),
           },
         })
       ).data,
