@@ -189,7 +189,26 @@ export interface ManualQuote {
   currency: string;
   months: number;
   method: ManualMethod;
+  /** Цена тарифа в месяц (с индивидуальной ценой). */
   monthly: number;
+  /** Месяц по всем позициям: тариф + продлеваемые опции. */
+  monthlyTotal?: number;
+  /** Позиции счёта: тариф и опции на тот же срок со скидкой. */
+  items?: Array<{
+    type: "plan" | "addon" | "addon_auto" | "topup";
+    code: string;
+    label: string;
+    quantity: number;
+    months: number;
+    unitPrice: number;
+    subtotal: number;
+    discount: number;
+    total: number;
+  }>;
+  /** Опции с действующей предоплатой — в этот счёт не входят. */
+  prepaidAddons?: Array<{ key: string; qty: number; paidUntil: string }>;
+  /** Подключённые опции без цены в тарифе — в счёт не вошли. */
+  unpricedAddons?: string[];
   discountPct: number;
   fullAmount: number;
   computedAmount: number;

@@ -23,7 +23,7 @@ import {
   useTenants,
   type ManualMethod,
 } from "../hooks";
-import type { TenantRow } from "../types";
+import { ADDON_META, type TenantRow } from "../types";
 
 /**
  * «Добавить подписку» — одно окно для ручной оплаты из любого места панели
@@ -77,6 +77,9 @@ const monthsWord = (n: number) => {
   if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return "месяца";
   return "месяцев";
 };
+
+const addonName = (key: string) =>
+  ADDON_META.find((a) => a.key === key)?.label ?? key;
 
 const errText = (e: unknown, fallback: string) =>
   (e as { response?: { data?: { message?: string } } })?.response?.data
@@ -165,6 +168,14 @@ const AddSubscriptionModal = ({
     return raw != null ? Number(raw) : (DEFAULT_DISCOUNT[m] ?? 0);
   };
 
+  // Сценарий: триал или ни разу не платили — «Оформить», иначе «Продлить».
+  const mode: "start" | "renew" | null = !tenant
+    ? null
+    : tenant.status === "trial" || !tenant.paidUntil
+      ? "start"
+      : "renew";
+  const verb = mode === "start" ? "Оформить" : mode === "renew" ? "Продлить" : "Добавить";
+
   const free = method === "free";
   const finalAmount = free ? 0 : Number(amount ?? fresh?.computedAmount ?? 0);
   const ready = !!fresh && !!tenantId && periodMonths >= 1;
@@ -186,7 +197,7 @@ const AddSubscriptionModal = ({
       );
       onClose();
     } catch (e) {
-      message.error(errText(e, "Не удалось добавить подписку"));
+      message.error(errText(e, "Не удалось сохранить оплату"));
     }
   };
 
@@ -202,7 +213,13 @@ const AddSubscriptionModal = ({
   return (
     <Modal
       open={open}
-      title="Добавить подписку"
+      title={
+        mode === "start"
+          ? "Оформить подписку"
+          : mode === "renew"
+            ? "Продлить подписку"
+            : "Подписка компании"
+      }
       onCancel={onClose}
       width={isMobile ? "100%" : 600}
       centered={!isMobile}
@@ -219,9 +236,9 @@ const AddSubscriptionModal = ({
             loading={add.isPending}
             disabled={!ready}
           >
-            {ready
-              ? `Добавить · ${free ? "бесплатно" : money(finalAmount)}`
-              : "Добавить подписку"}
+            {ready && fresh
+              ? `${verb} до ${day(fresh.paidUntilAfter)} · ${free ? "бесплатно" : money(finalAmount)}`
+              : `${verb} подписку`}
           </Button>
         </div>
       }
@@ -372,7 +389,7 @@ const AddSubscriptionModal = ({
                   </a>
                 </span>
               ) : (
-                "По тарифу со скидкой за срок — можно поправить"
+                "Тариф и опции со скидкой за срок — можно поправить"
               )
             }
           >
@@ -439,14 +456,12 @@ const AddSubscriptionModal = ({
                   +{fresh.months} {monthsWord(fresh.months)} с{" "}
                   {day(fresh.startsFrom)} — {startText(fresh)}
                 </li>
-                {!free && fresh.monthly > 0 ? (
+                {fresh.items && fresh.items.length > 0 ? null : !free &&
+                  fresh.monthly > 0 ? (
                   <li>
                     {money(fresh.monthly)} × {fresh.months} мес.
                     {fresh.discountPct > 0 ? ` − ${fresh.discountPct}%` : ""} ={" "}
                     {money(fresh.computedAmount)}
-                    {customAmount && finalAmount !== fresh.computedAmount
-                      ? ` · записываем ${money(finalAmount)}`
-                      : ""}
                   </li>
                 ) : !free ? (
                   <li>У тарифа нет цены — укажите сумму вручную</li>
@@ -471,6 +486,74 @@ const AddSubscriptionModal = ({
                   )}
                 </li>
               </ul>
+              {fresh.items && fresh.items.length > 0 ? (
+                <ul className="addsub-receipt" aria-label="Из чего сумма">
+                  {fresh.items.map((i) => (
+                    <li key={`${i.type}:${i.code}`}>
+                      <span>
+                        {i.label}
+                        {i.quantity > 1 ? ` ×${i.quantity}` : ""}
+                        <span className="addsub-receipt-sub">
+                          {i.quantity > 1
+                            ? `${i.quantity} × ${money(i.unitPrice)}`
+                            : money(i.unitPrice)}{" "}
+                          × {i.months} мес.
+                        </span>
+                      </span>
+                      <span className="addsub-receipt-sum">{money(i.subtotal)}</span>
+                    </li>
+                  ))}
+                  {fresh.fullAmount !== fresh.computedAmount ? (
+                    <li>
+                      <span>Скидка за {fresh.months} мес. −{fresh.discountPct}%</span>
+                      <span className="addsub-receipt-sum">
+                        −{money(fresh.fullAmount - fresh.computedAmount)}
+                      </span>
+                    </li>
+                  ) : null}
+                  <li className="addsub-receipt-total">
+                    <span>
+                      Итого за {fresh.months} {monthsWord(fresh.months)}
+                      {fresh.monthlyTotal ? (
+                        <span className="addsub-receipt-sub">
+                          в месяц {money(fresh.monthlyTotal)}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="addsub-receipt-sum">
+                      {free ? (
+                        <>
+                          <s>{money(fresh.computedAmount)}</s> бесплатно
+                        </>
+                      ) : customAmount && finalAmount !== fresh.computedAmount ? (
+                        <>
+                          <s>{money(fresh.computedAmount)}</s> {money(finalAmount)}
+                        </>
+                      ) : (
+                        money(fresh.computedAmount)
+                      )}
+                    </span>
+                  </li>
+                  {customAmount && !free && finalAmount !== fresh.computedAmount ? (
+                    <li className="addsub-receipt-note">
+                      Сумма изменена вручную — записываем {money(finalAmount)}
+                    </li>
+                  ) : null}
+                </ul>
+              ) : null}
+              {(fresh.prepaidAddons ?? []).map((a) => (
+                <div key={a.key} className="addsub-receipt-note">
+                  {addonName(a.key)}
+                  {a.qty > 1 ? ` ×${a.qty}` : ""} — оплачена отдельно до{" "}
+                  {day(a.paidUntil)}, в этот счёт не входит
+                </div>
+              ))}
+              {(fresh.unpricedAddons ?? []).length > 0 ? (
+                <div className="addsub-receipt-note is-warn">
+                  Нет цены в тарифе — не вошли в счёт:{" "}
+                  {(fresh.unpricedAddons ?? []).map(addonName).join(", ")}
+                </div>
+              ) : null}
             </div>
           )}
         </div>

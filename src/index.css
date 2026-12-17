@@ -1017,6 +1017,51 @@ kbd {
   font-size: 13px;
   color: var(--text-2);
 }
+/* Чек в окне подписки: позиции, скидка, итог — как «Что платит компания». */
+.addsub-receipt {
+  margin: 10px 0 0;
+  padding: 8px 0 0;
+  list-style: none;
+  border-top: 1px dashed var(--accent-soft-2);
+  font-size: 13px;
+}
+.addsub-receipt > li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 3px 0;
+}
+.addsub-receipt-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.addsub-receipt-sum {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.addsub-receipt-sum s {
+  margin-right: 4px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.addsub-receipt > li.addsub-receipt-total {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--accent-soft-2);
+  font-weight: 600;
+  font-size: 15px;
+}
+.addsub-receipt-note {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.addsub-receipt-note.is-warn {
+  color: var(--danger-text);
+}
 .addsub-hint {
   margin-top: 10px;
   font-size: 12px;
