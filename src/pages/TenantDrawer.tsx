@@ -32,6 +32,7 @@ import { openAddSubscription } from "../components/AddSubscriptionModal";
 import { tableLabel } from "../lib/dataTables";
 import { actionLabel, auditDetails } from "../lib/auditText";
 import { TenantRecordingsCard } from "./TenantRecordingsCard";
+import { draftMonthly, TenantPriceCard } from "./TenantPriceCard";
 import { StructureAuditTab } from "./StructureAuditTab";
 import {
   useAudit,
@@ -1086,6 +1087,9 @@ export const TenantDrawer = ({ tenantId, onClose }: Props) => {
           <div
             style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 12 }}
           >
+            {/* Что платит компания — тариф и каждая опция отдельной строкой. */}
+            <TenantPriceCard data={data} addonMeta={addonMeta} />
+
             {/* Записи звонков: объём и очистка */}
             <TenantRecordingsCard tenantId={t.id} />
 
@@ -1431,6 +1435,18 @@ export const TenantDrawer = ({ tenantId, onClose }: Props) => {
                   );
                 })}
               </div>
+              {(() => {
+                // Черновик опций меняет счёт — показываем до сохранения.
+                const next = draftMonthly(data, addonDraft);
+                return next ? (
+                  <div className="price-draft">
+                    После сохранения: <b>{fmtMoney(next.total)}</b> в месяц (
+                    {next.delta > 0 ? "+" : "−"}
+                    {fmtMoney(Math.abs(next.delta))}), сейчас{" "}
+                    {fmtMoney(data.monthlyPrice)}
+                  </div>
+                ) : null;
+              })()}
               {(() => {
                 const seat = data.addons?.extraSeat ?? 0;
                 const wa =

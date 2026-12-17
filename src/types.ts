@@ -174,6 +174,17 @@ export interface TenantDetail {
   /** Эффективная месячная цена = MRR (та же формула, что в списке). */
   monthlyPrice: number;
   tariffPrice: number;
+  /** Разбивка «что платит компания»: строки сходятся с monthlyPrice. */
+  price?: {
+    tariffPrice: number;
+    /** Индивидуальная цена — заменяет только цену тарифа. */
+    override: number | null;
+    base: number;
+    lines: Array<{ key: string; qty: number; unitPrice: number; sum: number }>;
+    total: number;
+  };
+  /** Цены опций по тарифу (за единицу/мес) — для «после сохранения». */
+  addonPrices?: Record<string, number>;
 }
 
 /** Группы действий журнала для фильтра (категория → набор action-ключей). */
