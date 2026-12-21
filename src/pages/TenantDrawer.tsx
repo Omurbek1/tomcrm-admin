@@ -1555,7 +1555,7 @@ export const TenantDrawer = ({ tenantId, onClose }: Props) => {
                       <Text delete={p.cancelled} strong>
                         {fmtMoney(p.amount)}
                         {p.periodMonths && (!p.kind || p.kind === "subscription")
-                          ? ` · ${p.periodMonths} мес.`
+                          ? ` · ${p.periodMonths} мес.${p.bonusMonths ? ` + ${p.bonusMonths} в подарок` : ""}`
                           : ""}
                       </Text>
                       <Tag
@@ -1581,7 +1581,7 @@ export const TenantDrawer = ({ tenantId, onClose }: Props) => {
                             title: `Отменить оплату ${fmtMoney(p.amount)}?`,
                             content:
                               p.source === "manual"
-                                ? `«Оплачено до» вернётся на ${p.periodMonths ?? 1} мес. назад. Запись останется в истории как отменённая.`
+                                ? `«Оплачено до» вернётся на ${(p.periodMonths ?? 1) + (p.bonusMonths ?? 0)} мес. назад. Запись останется в истории как отменённая.`
                                 : "«Оплачено до» пересчитается по оставшимся оплатам. Запись останется в истории как отменённая.",
                             okText: "Отменить оплату",
                             okButtonProps: { danger: true },

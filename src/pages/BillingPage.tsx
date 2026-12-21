@@ -248,8 +248,8 @@ export const BillingPage = () => {
       title: "Период",
       dataIndex: "periodMonths",
       key: "periodMonths",
-      render: (v: number) => `${v} мес.`,
-      width: 80,
+      render: (v: number, r) => `${v}${r.bonusMonths ? ` + ${r.bonusMonths}` : ""} мес.`,
+      width: 90,
     },
     {
       title: "Сумма",

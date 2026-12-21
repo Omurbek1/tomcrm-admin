@@ -41,6 +41,7 @@ import {
   ADDON_META,
   TARIFF_LIMIT_META,
   MODULE_GROUPS_FALLBACK,
+  DEFAULT_DISCOUNT,
   PAYMENT_PERIODS,
 } from "../types";
 import { ResponsiveTable } from "../components/MobileCards";
@@ -193,6 +194,7 @@ export const TariffsPage = () => {
       archived: false,
       ...Object.fromEntries(TARIFF_LIMIT_META.map((l) => [`limit_${l.key}`, null])),
       ...Object.fromEntries(DISCOUNT_PERIODS.map((m) => [`discount_${m}`, 0])),
+      ...Object.fromEntries(DISCOUNT_PERIODS.map((m) => [`bonus_${m}`, 0])),
       ...Object.fromEntries(addonMeta.map((a) => [`addon_${a.key}`, 0])),
     });
     // Разделы включены по умолчанию; платные флаги (AI-менеджер) — выключены.
@@ -218,7 +220,15 @@ export const TariffsPage = () => {
         TARIFF_LIMIT_META.map((l) => [`limit_${l.key}`, t.limits?.[l.key] ?? null]),
       ),
       ...Object.fromEntries(
-        DISCOUNT_PERIODS.map((m) => [`discount_${m}`, t.discounts?.[String(m)] ?? 0]),
+        // Не задана — показываем ту, что реально действует: с нулём сохранение
+        // любого другого поля молча отменяло бы скидку клиентам.
+        DISCOUNT_PERIODS.map((m) => [
+          `discount_${m}`,
+          t.discounts?.[String(m)] ?? DEFAULT_DISCOUNT[m] ?? 0,
+        ]),
+      ),
+      ...Object.fromEntries(
+        DISCOUNT_PERIODS.map((m) => [`bonus_${m}`, t.bonusMonths?.[String(m)] ?? 0]),
       ),
       ...Object.fromEntries(
         addonMeta.map((a) => [`addon_${a.key}`, t.addons?.[a.key] ?? 0]),
@@ -250,8 +260,10 @@ export const TariffsPage = () => {
       limits[l.key] = raw === null || raw === undefined ? null : Number(raw);
     }
     const discounts: Record<string, number> = {};
+    const bonusMonths: Record<string, number> = {};
     for (const m of DISCOUNT_PERIODS) {
       discounts[String(m)] = Number(v[`discount_${m}`] ?? 0);
+      bonusMonths[String(m)] = Number(v[`bonus_${m}`] ?? 0);
     }
     // Разделы дерева → modules (вкл=true, выкл=false); прочие ключи сохраняем.
     const modules: Record<string, boolean> = { ...(editing?.modules ?? {}) };
@@ -268,6 +280,7 @@ export const TariffsPage = () => {
       modules,
       limits,
       discounts,
+      bonusMonths,
       addons,
     };
 
@@ -637,6 +650,29 @@ export const TariffsPage = () => {
                             }
                           >
                             <InputNumber min={0} max={90} suffix="%" style={{ width: "100%" }} />
+                          </Form.Item>
+                        );
+                      })}
+                    </div>
+                    <div className="form-label">Месяцы в подарок при оплате вперёд</div>
+                    <div className="form-row">
+                      {DISCOUNT_PERIODS.map((m) => {
+                        const gift = Number(allW?.[`bonus_${m}`] ?? 0);
+                        return (
+                          <Form.Item
+                            key={m}
+                            name={`bonus_${m}`}
+                            label={`${m} мес.`}
+                            style={{ flex: "1 1 120px" }}
+                            extra={gift > 0 ? `доступ на ${m + gift} мес.` : undefined}
+                          >
+                            <InputNumber
+                              min={0}
+                              max={12}
+                              precision={0}
+                              suffix="мес."
+                              style={{ width: "100%" }}
+                            />
                           </Form.Item>
                         );
                       })}
