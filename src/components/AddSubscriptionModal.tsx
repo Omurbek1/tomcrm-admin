@@ -23,7 +23,7 @@ import {
   useTenants,
   type ManualMethod,
 } from "../hooks";
-import { ADDON_META, type TenantRow } from "../types";
+import { ADDON_META, DEFAULT_DISCOUNT, type TenantRow } from "../types";
 
 /**
  * «Добавить подписку» — одно окно для ручной оплаты из любого места панели
@@ -43,8 +43,6 @@ export const openAddSubscription = (tenantId?: string | null): void => {
 };
 
 const QUICK_MONTHS = [1, 3, 6, 12] as const;
-/** Скидка за срок по умолчанию (%), если у тарифа нет своей — как на сервере. */
-const DEFAULT_DISCOUNT: Record<number, number> = { 1: 0, 3: 5, 6: 10, 12: 15 };
 
 const METHODS: Array<{ value: ManualMethod; label: string }> = [
   { value: "transfer", label: "Перевод" },
@@ -324,6 +322,7 @@ const AddSubscriptionModal = ({
             options={[
               ...QUICK_MONTHS.map((m) => {
                 const pct = discountOf(m);
+                const gift = free ? 0 : Number(tariff?.bonusMonths?.[String(m)] ?? 0);
                 return {
                   value: m as number,
                   label: (
@@ -331,6 +330,9 @@ const AddSubscriptionModal = ({
                       <span>{m} мес.</span>
                       {pct > 0 ? (
                         <span className="addsub-period-off">−{pct}%</span>
+                      ) : null}
+                      {gift > 0 ? (
+                        <span className="addsub-period-off">+{gift}</span>
                       ) : null}
                     </span>
                   ),
@@ -456,6 +458,12 @@ const AddSubscriptionModal = ({
                   +{fresh.months} {monthsWord(fresh.months)} с{" "}
                   {day(fresh.startsFrom)} — {startText(fresh)}
                 </li>
+                {fresh.bonusMonths ? (
+                  <li>
+                    +{fresh.bonusMonths} {monthsWord(fresh.bonusMonths)} в подарок
+                    за оплату вперёд
+                  </li>
+                ) : null}
                 {fresh.items && fresh.items.length > 0 ? null : !free &&
                   fresh.monthly > 0 ? (
                   <li>

@@ -86,6 +86,7 @@ export interface BillingInvoiceRow {
   amount: string;
   currency: string;
   periodMonths: number;
+  bonusMonths?: number;
   status:
     | "draft"
     | "pending"
@@ -210,6 +211,8 @@ export interface ManualQuote {
   /** Подключённые опции без цены в тарифе — в счёт не вошли. */
   unpricedAddons?: string[];
   discountPct: number;
+  /** Месяцы в подарок за этот срок. */
+  bonusMonths?: number;
   fullAmount: number;
   computedAmount: number;
   amount: number;
@@ -909,6 +912,7 @@ export interface TariffPatch {
   modules?: Record<string, boolean>;
   limits?: Record<string, number | null>;
   discounts?: Record<string, number>;
+  bonusMonths?: Record<string, number>;
   addons?: Record<string, number>;
   archived?: boolean;
 }

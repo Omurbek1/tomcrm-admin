@@ -38,6 +38,8 @@ export interface PaymentRow {
   amount: string;
   currency: string;
   periodMonths: number | null;
+  /** Месяцы в подарок сверх оплаченных. */
+  bonusMonths?: number;
   paidUntil: string | null;
   note: string | null;
   receipt: string | null;
@@ -58,6 +60,8 @@ export interface PaymentsResponse {
 }
 
 export const PAYMENT_PERIODS = [1, 3, 6, 12];
+/** Скидка за срок по умолчанию (%), если у тарифа нет своей — как на сервере. */
+export const DEFAULT_DISCOUNT: Record<number, number> = { 1: 0, 3: 5, 6: 10, 12: 15 };
 
 export interface PlatformOverview {
   total: number;
@@ -225,6 +229,8 @@ export interface Tariff {
   modules: Record<string, boolean>;
   limits: Record<string, number | null>;
   discounts: Record<string, number>;
+  /** Месяцы в подарок за оплату вперёд: { "12": 3 }. */
+  bonusMonths?: Record<string, number>;
   addons: Record<string, number>;
   archived: boolean;
 }

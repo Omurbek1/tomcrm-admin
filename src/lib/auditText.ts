@@ -80,6 +80,8 @@ const FIELD: Record<string, string> = {
   price: "цена",
   yearlyPrice: "цена за год",
   addons: "доп. опции",
+  discounts: "скидки за срок",
+  bonusMonths: "месяцы в подарок",
   limits: "лимиты",
   modules: "модули",
   description: "описание",
@@ -169,6 +171,10 @@ export const auditDetails = (
   if (has("amount")) parts.push(`Сумма: ${money(take("amount"), d.currency)}`);
   delete d.currency;
   if (has("months")) parts.push(`На ${num(take("months"))} мес.`);
+  if (has("bonusMonths")) {
+    const gift = Number(take("bonusMonths"));
+    if (gift > 0) parts.push(`В подарок: ${num(gift)} мес.`);
+  }
   if (has("periodMonths")) parts.push(`На ${num(take("periodMonths"))} мес.`);
   if (has("days")) parts.push(`На ${num(take("days"))} дн.`);
   if (has("paidUntil")) parts.push(`Оплачено до ${date(take("paidUntil"))}`);
